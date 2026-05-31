@@ -1,0 +1,111 @@
+# APB Protocol Verification using Verilog
+
+## Project Overview
+This project implements and verifies an APB (Advanced Peripheral Bus) slave module using Verilog. The project includes an APB slave design and a testbench that validates read and write transactions through simulation.
+
+## Design File (Design.sv)
+
+```verilog
+module apb_slave(
+    input pclk, presetn,
+    input psel, penable, pwrite,
+    input [7:0] paddr,
+    input [7:0] pwdata,
+    output reg [7:0] prdata
+);
+
+reg [7:0] mem [255:0];
+
+always @(posedge pclk or negedge presetn) begin
+    if (!presetn) begin
+        prdata <= 0;
+    end
+    else begin
+        if (psel && penable) begin
+            if (pwrite)
+                mem[paddr] <= pwdata;
+            else
+                prdata <= mem[paddr];
+        end
+    end
+end
+
+endmodule
+```
+
+## Testbench File (TESTBENCH.sv)
+
+```verilog
+module tb_apb;
+
+reg pclk, presetn;
+reg psel, penable, pwrite;
+reg [7:0] paddr, pwdata;
+wire [7:0] prdata;
+
+apb_slave uut(
+    .pclk(pclk), .presetn(presetn),
+    .psel(psel), .penable(penable),
+    .pwrite(pwrite),
+    .paddr(paddr),
+    .pwdata(pwdata),
+    .prdata(prdata)
+);
+
+always #5 pclk = ~pclk;
+
+initial begin
+    $dumpfile("apb.vcd");
+    $dumpvars(0, tb_apb);
+
+    pclk = 0;
+    presetn = 0;
+    psel = 0;
+    penable = 0;
+    pwrite = 0;
+    paddr = 0;
+    pwdata = 0;
+
+    #10 presetn = 1;
+
+    // WRITE
+    #10;
+    psel = 1;
+    pwrite = 1;
+    paddr = 8'h10;
+    pwdata = 8'h55;
+
+    #10 penable = 1;
+
+    #10 penable = 0;
+    psel = 0;
+
+    // READ
+    #10;
+    psel = 1;
+    pwrite = 0;
+    paddr = 8'h10;
+
+    #10 penable = 1;
+
+    #20;
+    $finish;
+end
+
+endmodule
+```
+
+## Verification Scenarios
+- Reset operation
+- APB write transaction
+- APB read transaction
+- Data storage and retrieval
+- Waveform generation and analysis
+
+## Tools Used
+- Verilog HDL
+- EDA Playground
+- EPWave / GTKWave
+
+## Result
+Successfully verified APB read and write functionality through simulation, demonstrating correct protocol behavior and data transfer between master and slave interfaces.
